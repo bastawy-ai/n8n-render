@@ -1,0 +1,32 @@
+# Keeps the free Render n8n service from sleeping.
+# Render free web services spin down after 15 minutes without inbound traffic
+# and then take about a minute to wake up.
+#
+# Notes:
+# - GitHub may delay scheduled runs by several minutes under load, and it
+#   disables scheduled workflows after 60 days with no repository activity.
+#   Any commit (or a manual run) re-enables it.
+# - Set the repo variable N8N_URL to the service URL. If it is missing, the
+#   fallback below is used.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping n8n health endpoint
+        run: |
+          URL="${{ vars.N8N_URL }}"
+          if [ -z "$URL" ]; then URL="https://example.onrender.com"; fi
+          echo "Pinging $URL/healthz"
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 60 "$URL/healthz" || echo "000")
+          echo "HTTP $code"
+          test "$code" = "200"
